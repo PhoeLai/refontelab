@@ -36,19 +36,21 @@ const PHASE_COLORS: Record<DevisPhase, string> = {
 }
 
 
-function GanttChart({ timeline }: { timeline: DevisTimeline }) {
+function GanttChart({ timeline }: { timeline: DevisTimeline | undefined }) {
+  if (!timeline) return null
   const { phases, totalWeeks, milestones } = timeline
   const weeks = Array.from({ length: totalWeeks }, (_, i) => i + 1)
 
   return (
     <div className="mt-4 overflow-x-auto">
-      <div className="min-w-[600px]">
+      <div style={{ minWidth: '600px' }}>
         {/* En-tête semaines */}
-        <div className="flex mb-1" style={{ paddingLeft: '140px' }}>
+        <div className="flex mb-2" style={{ paddingLeft: '150px' }}>
           {weeks.map(w => (
             <div
               key={w}
-              className="flex-1 text-center text-xs text-slate-400 font-medium"
+              style={{ flex: 1 }}
+              className="text-center text-xs text-slate-400 font-medium"
             >
               S{w}
             </div>
@@ -56,15 +58,15 @@ function GanttChart({ timeline }: { timeline: DevisTimeline }) {
         </div>
 
         {/* Lignes de phases */}
-        <div className="space-y-1.5">
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
           {phases.map(phase => (
-            <div key={phase.phase} className="flex items-center gap-0">
+            <div key={phase.phase} style={{ display: 'flex', alignItems: 'center' }}>
               {/* Label */}
-              <div className="w-[140px] shrink-0 text-xs text-slate-600 font-medium pr-2 text-right">
+              <div style={{ width: '150px', flexShrink: 0, fontSize: '11px', color: '#475569', fontWeight: 500, paddingRight: '8px', textAlign: 'right' }}>
                 {phase.label}
               </div>
               {/* Grille */}
-              <div className="flex flex-1 gap-px">
+              <div style={{ display: 'flex', flex: 1, gap: '1px' }}>
                 {weeks.map(w => {
                   const active = w >= phase.startWeek && w <= phase.endWeek
                   const isStart = w === phase.startWeek
@@ -72,16 +74,21 @@ function GanttChart({ timeline }: { timeline: DevisTimeline }) {
                   return (
                     <div
                       key={w}
-                      className={`flex-1 h-6 ${active
-                        ? `${phase.color} opacity-85 ${isStart ? 'rounded-l-md' : ''} ${isEnd ? 'rounded-r-md' : ''}`
-                        : 'bg-slate-100'
-                      }`}
+                      style={{
+                        flex: 1,
+                        height: '24px',
+                        backgroundColor: active ? phase.color : '#f1f5f9',
+                        opacity: active ? 0.9 : 1,
+                        borderRadius: active
+                          ? `${isStart ? '6px' : '0'} ${isEnd ? '6px' : '0'} ${isEnd ? '6px' : '0'} ${isStart ? '6px' : '0'}`
+                          : '3px',
+                      }}
                     />
                   )
                 })}
               </div>
               {/* Jours */}
-              <div className="w-16 shrink-0 text-xs text-slate-400 pl-2">
+              <div style={{ width: '56px', flexShrink: 0, fontSize: '11px', color: '#94a3b8', paddingLeft: '8px' }}>
                 {phase.joursMin === phase.joursMax ? `${phase.joursMin}j` : `${phase.joursMin}–${phase.joursMax}j`}
               </div>
             </div>
@@ -90,15 +97,15 @@ function GanttChart({ timeline }: { timeline: DevisTimeline }) {
 
         {/* Jalons */}
         {milestones.length > 0 && (
-          <div className="flex mt-3 border-t border-slate-100 pt-2" style={{ paddingLeft: '140px' }}>
+          <div style={{ display: 'flex', marginTop: '12px', borderTop: '1px solid #f1f5f9', paddingTop: '8px', paddingLeft: '150px' }}>
             {weeks.map(w => {
               const m = milestones.find(ml => ml.week === w)
               return (
-                <div key={w} className="flex-1 flex flex-col items-center">
+                <div key={w} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
                   {m ? (
                     <>
-                      <div className="w-2 h-2 rounded-full bg-slate-700 mb-1" />
-                      <span className="text-[9px] text-slate-500 text-center leading-tight w-12 -ml-5">
+                      <div style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: '#334155', marginBottom: '4px' }} />
+                      <span style={{ fontSize: '9px', color: '#64748b', textAlign: 'center', lineHeight: '1.2', width: '48px', marginLeft: '-20px' }}>
                         {m.label}
                       </span>
                     </>
@@ -109,7 +116,7 @@ function GanttChart({ timeline }: { timeline: DevisTimeline }) {
           </div>
         )}
 
-        <p className="text-xs text-slate-400 mt-2 pl-[140px]">
+        <p style={{ fontSize: '11px', color: '#94a3b8', marginTop: '8px', paddingLeft: '150px' }}>
           Planning indicatif — {totalWeeks} semaines au total
         </p>
       </div>
@@ -148,7 +155,7 @@ function DevisOptionBlock({ option }: { option: DevisOption }) {
       {/* Planning Gantt */}
       <div className="px-5 pb-4 bg-white">
         <div className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1 mt-3">Planning prévisionnel</div>
-        <GanttChart timeline={option.timeline} />
+        {option.timeline && <GanttChart timeline={option.timeline} />}
       </div>
 
       {/* Tableau des lignes */}

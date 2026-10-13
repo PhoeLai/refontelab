@@ -135,13 +135,13 @@ function lignesMarque(): DevisLigne[] {
 // ─── Timeline / planning ─────────────────────────────────────────────────────
 
 const PHASE_META: Record<DevisPhase, { label: string; color: string; order: number }> = {
-  cadrage:       { label: 'Cadrage & Brief',       color: 'bg-blue-400',   order: 1 },
-  design:        { label: 'Design UI/UX',           color: 'bg-purple-400', order: 2 },
-  developpement: { label: 'Développement',           color: 'bg-indigo-500', order: 3 },
-  contenu:       { label: 'Contenu & SEO',           color: 'bg-yellow-400', order: 4 },
-  optimisation:  { label: 'Optimisation',            color: 'bg-orange-400', order: 5 },
-  recette:       { label: 'Recette & Validation',    color: 'bg-green-400',  order: 6 },
-  formation:     { label: 'Formation & Livraison',   color: 'bg-teal-400',   order: 7 },
+  cadrage:       { label: 'Cadrage & Brief',       color: '#60a5fa',   order: 1 },
+  design:        { label: 'Design UI/UX',           color: '#c084fc', order: 2 },
+  developpement: { label: 'Développement',           color: '#6366f1', order: 3 },
+  contenu:       { label: 'Contenu & SEO',           color: '#facc15', order: 4 },
+  optimisation:  { label: 'Optimisation',            color: '#fb923c', order: 5 },
+  recette:       { label: 'Recette & Validation',    color: '#4ade80',  order: 6 },
+  formation:     { label: 'Formation & Livraison',   color: '#2dd4bf',   order: 7 },
 }
 
 // Séquence et chevauchements réalistes des phases
@@ -169,8 +169,12 @@ function buildTimeline(lignes: DevisLigne[]): DevisTimeline {
   }
 
   const phases: TimelinePhase[] = []
+  // phaseEndWeek tracks where each phase ends so overlapping phases can reference it
   const phaseEndWeek: Partial<Record<DevisPhase, number>> = {}
+  // cursor tracks the next available start week for non-overlapping phases
   let cursor = 1
+  // maxEndWeek tracks the furthest end among overlapping phases, so the next sequential phase starts after all of them
+  let maxEndWeek = 0
 
   for (const seq of PHASE_SEQUENCE) {
     const jours = phaseJours[seq.phase]
@@ -179,20 +183,25 @@ function buildTimeline(lignes: DevisLigne[]): DevisTimeline {
     const durationWeeks = jrsToWeeks((jours.min + jours.max) / 2)
 
     let startWeek: number
-    if (seq.canOverlapWith && phaseEndWeek[seq.canOverlapWith]) {
-      // Commence 1 semaine avant la fin de la phase parente
-      startWeek = Math.max(cursor, phaseEndWeek[seq.canOverlapWith]! - 1)
+    if (seq.canOverlapWith && phaseEndWeek[seq.canOverlapWith] !== undefined) {
+      // Phase parallèle : commence pendant la dernière tiers de la phase parente
+      const parentEnd = phaseEndWeek[seq.canOverlapWith]!
+      const parentStart = phases.find(p => p.phase === seq.canOverlapWith)!.startWeek
+      const parentDuration = parentEnd - parentStart + 1
+      // Commence au 2/3 de la phase parente (overlap réaliste)
+      startWeek = parentStart + Math.floor(parentDuration * 2 / 3)
     } else {
-      startWeek = cursor
+      // Phase séquentielle : commence après tout ce qui précède
+      startWeek = Math.max(cursor, maxEndWeek + 1)
     }
 
     const endWeek = startWeek + durationWeeks - 1
 
-    const milestones: string[] = []
-    if (seq.phase === 'cadrage')       milestones.push('Validation du brief')
-    if (seq.phase === 'design')        milestones.push('Validation maquettes')
-    if (seq.phase === 'developpement') milestones.push('Recette interne')
-    if (seq.phase === 'recette')       milestones.push('Livraison client')
+    const phaseMilestones: string[] = []
+    if (seq.phase === 'cadrage')       phaseMilestones.push('Validation du brief')
+    if (seq.phase === 'design')        phaseMilestones.push('Validation maquettes')
+    if (seq.phase === 'developpement') phaseMilestones.push('Recette interne')
+    if (seq.phase === 'recette')       phaseMilestones.push('Livraison client')
 
     phases.push({
       phase: seq.phase,
@@ -202,16 +211,23 @@ function buildTimeline(lignes: DevisLigne[]): DevisTimeline {
       joursMin: jours.min,
       joursMax: jours.max,
       color: PHASE_META[seq.phase].color,
-      milestones,
+      milestones: phaseMilestones,
     })
 
     phaseEndWeek[seq.phase] = endWeek
 
-    // Le curseur avance seulement si cette phase n'est pas en overlap
-    if (!seq.canOverlapWith) cursor = endWeek + 1
+    if (!seq.canOverlapWith) {
+      // Phase séquentielle : avancer le curseur
+      cursor = endWeek + 1
+      maxEndWeek = endWeek
+    } else {
+      // Phase parallèle : mettre à jour le max pour que la prochaine séquentielle
+      // démarre après toutes les phases parallèles
+      maxEndWeek = Math.max(maxEndWeek, endWeek)
+    }
   }
 
-  const totalWeeks = Math.max(...phases.map(p => p.endWeek))
+  const totalWeeks = Math.max(...phases.map(p => p.endWeek), 1)
 
   // Jalons globaux
   const milestones: { week: number; label: string }[] = [
@@ -221,7 +237,7 @@ function buildTimeline(lignes: DevisLigne[]): DevisTimeline {
   const devPhase      = phases.find(p => p.phase === 'developpement')
   const recettePhase  = phases.find(p => p.phase === 'recette')
   if (designPhase)  milestones.push({ week: designPhase.endWeek,  label: 'Maquettes validées' })
-  if (devPhase)     milestones.push({ week: devPhase.endWeek,     label: 'Développement terminé' })
+  if (devPhase)     milestones.push({ week: devPhase.endWeek,     label: 'Dev terminé' })
   if (recettePhase) milestones.push({ week: recettePhase.endWeek, label: '🚀 Mise en ligne' })
 
   return { phases, totalWeeks, milestones }
