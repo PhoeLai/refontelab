@@ -110,7 +110,7 @@ function lignesDesign(level: 'partial' | 'standard' | 'full'): DevisLigne[] {
     return [
       ligne('Audit UX heuristique + analytics', 'Évaluation heuristique (Nielsen), analyse Google Analytics / Hotjar (heatmaps, funnels, enregistrements de sessions), identification des opportunités', 1, 1.5, 'design'),
       ligne('Atelier brief design', 'Workshop références visuelles (moodboard), positionnement de marque, attentes graphiques, contraintes techniques', 0.5, 1, 'design'),
-      ligne('Arborescence & architecture de l'information', 'Sitemap optimisé, hiérarchie des contenus, parcours utilisateurs principaux (customer journey map)', 1, 1.5, 'design'),
+      ligne("Arborescence & architecture de l'information", "Sitemap optimisé, hiérarchie des contenus, parcours utilisateurs principaux (customer journey map)", 1, 1.5, 'design'),
       ligne('Wireframes UX (basse fidélité)', 'Zoning desktop + mobile-first pour 5–8 pages types, validation client avant le visuel', 1.5, 2, 'design'),
       ligne('Design system léger', 'Tokens (couleurs, typographies, espacements, rayons), bibliothèque de composants Figma (boutons, formulaires, cartes, navigation)', 2, 3, 'design'),
       ligne('Maquettes UI haute fidélité', '5–8 pages types en desktop (1280px) + mobile (375px) + tablette (768px), dark/light si besoin', 3, 4, 'design'),
@@ -122,12 +122,12 @@ function lignesDesign(level: 'partial' | 'standard' | 'full'): DevisLigne[] {
   // level === 'full' : refonte UX/UI profonde, avec user research et tests utilisateurs
   return [
     // ── Phase 1 : Discovery & Research ──────────────────────────────────────
-    ligne('User research qualitatif', '3–5 interviews utilisateurs (guide d'entretien, verbatims, synthèse insights) + analyse des avis clients existants', 2, 3, 'cadrage'),
+    ligne('User research qualitatif', "3\u20135 interviews utilisateurs (guide d'entretien, verbatims, synthèse insights) + analyse des avis clients existants", 2, 3, 'cadrage'),
     ligne('Analyse data & comportementale', 'Audit Google Analytics 4 (segments, funnels, pages de sortie), Hotjar (heatmaps, session recordings, polls), benchmark 3–5 concurrents directs', 1.5, 2, 'cadrage'),
     ligne('Personas & Jobs-to-be-done', 'Création de 2–3 personas validés, cartographie des JTBD, matrice besoins/douleurs', 1, 1.5, 'design'),
     // ── Phase 2 : Architecture & UX ─────────────────────────────────────────
     ligne('Cartographie des parcours (Customer Journey Map)', 'Parcours actuels vs. parcours cibles, identification des points de friction, opportunités de conversion', 1, 1.5, 'design'),
-    ligne('Architecture de l'information', 'Card sorting (ouvert + fermé), tree testing si nécessaire, sitemap optimisé, taxonomie des contenus', 1.5, 2, 'design'),
+    ligne("Architecture de l'information", 'Card sorting (ouvert + fermé), tree testing si nécessaire, sitemap optimisé, taxonomie des contenus', 1.5, 2, 'design'),
     ligne('Wireframes UX annotés', 'Wireframes basse fidélité desktop + mobile-first pour toutes les pages (8–12 templates), flux de navigation complets, annotations UX', 2.5, 3.5, 'design'),
     // ── Phase 3 : Design System ──────────────────────────────────────────────
     ligne('Design system complet (Figma)', 'Tokens de design (couleurs, typographie, espacements, ombres, radius — variables Figma), atomic design (atomes → molécules → organismes), documentation composants, variantes états (default/hover/focus/disabled/error)', 3, 4, 'design'),
@@ -135,10 +135,10 @@ function lignesDesign(level: 'partial' | 'standard' | 'full'): DevisLigne[] {
     ligne('Maquettes UI haute fidélité', 'Toutes les pages (8–15 templates) en 3 breakpoints : desktop 1280px + tablette 768px + mobile 375px. Micro-interactions documentées, guidelines animations (prefers-reduced-motion)', 4, 6, 'design'),
     ligne('Prototype interactif navigable', 'Prototype Figma haute fidélité, flux complets testables sans développement', 1, 1.5, 'design'),
     // ── Phase 5 : Tests utilisateurs ────────────────────────────────────────
-    ligne('Tests d'utilisabilité (modérés)', '3–5 sessions de tests avec utilisateurs réels (guide de test, enregistrements, rapport de synthèse, recommandations priorisées)', 2, 3, 'recette'),
+    ligne("Tests d'utilisabilité (modérés)", '3\u20135 sessions de tests avec utilisateurs réels (guide de test, enregistrements, rapport de synthèse, recommandations priorisées)', 2, 3, 'recette'),
     ligne('Itérations post-tests', 'Ajustements maquettes suite aux tests, validation des corrections avec 1 cycle de retours client', 1, 1.5, 'design'),
     // ── Phase 6 : Handoff ────────────────────────────────────────────────────
-    ligne('Handoff design → développement', 'Figma Dev Mode, annotations techniques complètes, spécifications d'accessibilité (contrastes WCAG 2.2 AA, ordre de lecture, focus visible), export assets optimisés (SVG, WebP), session de passation avec les développeurs', 1, 1.5, 'design'),
+    ligne("Handoff design → développement", "Figma Dev Mode, annotations techniques complètes, spécifications d'accessibilité (contrastes WCAG 2.2 AA, ordre de lecture, focus visible), export assets optimisés (SVG, WebP), session de passation avec les développeurs", 1, 1.5, 'design'),
   ]
 }
 
@@ -162,7 +162,7 @@ function lignesSeo(seoScore: number): DevisLigne[] {
   ]
   if (heavy) {
     lines.push(ligne('Rédaction SEO (5–8 pages stratégiques)', 'Pages piliers réécrites avec ciblage sémantique (TF-IDF), cocon sémantique, structure E-E-A-T', 2.5, 4, 'contenu'))
-    lines.push(ligne('Stratégie netlinking', 'Audit des backlinks existants (disavow si toxiques), plan d'acquisition de liens (partenaires, presse, annuaires sectoriels)', 1, 1.5, 'optimisation'))
+    lines.push(ligne('Stratégie netlinking', "Audit des backlinks existants (disavow si toxiques), plan d'acquisition de liens (partenaires, presse, annuaires sectoriels)", 1, 1.5, 'optimisation'))
   }
   return lines
 }
@@ -171,7 +171,7 @@ function lignesPerf(perfScore: number): DevisLigne[] {
   const heavy = perfScore < 50
   const lines = [
     ligne('Audit performance (Core Web Vitals)', 'PageSpeed Insights + WebPageTest : LCP, CLS, INP, TTFB, FCP, TBT — analyse desktop + mobile, waterfall réseau, identification des ressources bloquantes', 0.5, 1, 'optimisation'),
-    ligne('Optimisation des ressources', `Images WebP/AVIF + srcset responsive, lazy loading natif, compression CSS/JS (minify + tree-shaking), fonts subsetting + font-display:swap${heavy ? ', audit et remplacement du prestataire d'hébergement' : ''}`, heavy ? 2 : 1, heavy ? 3 : 1.5, 'optimisation'),
+    ligne('Optimisation des ressources', `Images WebP/AVIF + srcset responsive, lazy loading natif, compression CSS/JS (minify + tree-shaking), fonts subsetting + font-display:swap${heavy ? ", audit et remplacement du prestataire d’hébergement" : ''}`, heavy ? 2 : 1, heavy ? 3 : 1.5, 'optimisation'),
   ]
   if (heavy) {
     lines.push(ligne('Stratégie de cache & CDN', 'Configuration cache navigateur (Cache-Control, ETag), mise en place CDN (Cloudflare/BunnyCDN), prefetch/preconnect DNS, HTTP/2 ou HTTP/3', 1, 1.5, 'optimisation'))
