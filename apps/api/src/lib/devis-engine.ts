@@ -85,32 +85,99 @@ function lignesRecette(): DevisLigne[] {
 
 // ─── Lignes conditionnelles selon les axes en défaut ─────────────────────────
 
-function lignesDesign(needsFullDesign: boolean): DevisLigne[] {
-  if (needsFullDesign) {
+/**
+ * Lignes UX/UI — structurées selon les bonnes pratiques 2025 :
+ * Discovery → IA → Wireframes → Design System → Maquettes → Tests → Handoff
+ *
+ * @param level
+ *   'partial'  — score ux_ui 65–79 : ajustements visuels, pas de refonte complète
+ *   'standard' — score ux_ui 40–64 : refonte UI complète avec design system léger
+ *   'full'     — score ux_ui < 40  : refonte UX/UI complète avec research & tests
+ */
+function lignesDesign(level: 'partial' | 'standard' | 'full'): DevisLigne[] {
+  if (level === 'partial') {
+    // Refonte cosmétique : charte existante insuffisante, pas de refonte UX
     return [
-      ligne('Audit UX & wireframes', 'Analyse parcours, zoning basse fidélité, validation client', 1.5, 2, 'design'),
-      ligne('Maquettes UI haute fidélité', 'Design system, 5–8 pages types, declinaisons mobile', 3, 4, 'design'),
-      ligne('Prototype interactif', 'Figma/prototype cliquable pour validation avant dev', 1, 1.5, 'design'),
+      ligne('Audit UX heuristique', 'Évaluation des 10 heuristiques de Nielsen, identification des frictions majeures dans les parcours existants', 0.5, 1, 'design'),
+      ligne('Refonte visuelle (charte & composants)', 'Mise à jour typographies, palette, espacements ; cohérence visuelle cross-pages ; export tokens Figma', 1.5, 2, 'design'),
+      ligne('Maquettes UI (3 pages clés)', 'Home, page service/produit, contact — desktop + mobile (375px)', 1.5, 2, 'design'),
+      ligne('Handoff Figma', 'Specs développeur, annotations composants, export assets (SVG, WebP)', 0.5, 0.5, 'design'),
     ]
   }
+
+  if (level === 'standard') {
+    // Refonte UI complète : nouveau design system, maquettes multi-pages, pas de user research approfondi
+    return [
+      ligne('Audit UX heuristique + analytics', 'Évaluation heuristique (Nielsen), analyse Google Analytics / Hotjar (heatmaps, funnels, enregistrements de sessions), identification des opportunités', 1, 1.5, 'design'),
+      ligne('Atelier brief design', 'Workshop références visuelles (moodboard), positionnement de marque, attentes graphiques, contraintes techniques', 0.5, 1, 'design'),
+      ligne('Arborescence & architecture de l'information', 'Sitemap optimisé, hiérarchie des contenus, parcours utilisateurs principaux (customer journey map)', 1, 1.5, 'design'),
+      ligne('Wireframes UX (basse fidélité)', 'Zoning desktop + mobile-first pour 5–8 pages types, validation client avant le visuel', 1.5, 2, 'design'),
+      ligne('Design system léger', 'Tokens (couleurs, typographies, espacements, rayons), bibliothèque de composants Figma (boutons, formulaires, cartes, navigation)', 2, 3, 'design'),
+      ligne('Maquettes UI haute fidélité', '5–8 pages types en desktop (1280px) + mobile (375px) + tablette (768px), dark/light si besoin', 3, 4, 'design'),
+      ligne('Prototype interactif & validation', 'Prototype Figma cliquable pour validation client (2 cycles de retours inclus)', 1, 1.5, 'design'),
+      ligne('Handoff design → développement', 'Figma Dev Mode activé, annotations techniques, redlines, export assets optimisés, documentation composants', 0.5, 1, 'design'),
+    ]
+  }
+
+  // level === 'full' : refonte UX/UI profonde, avec user research et tests utilisateurs
   return [
-    ligne('Refonte graphique partielle', 'Ajustements charte, typographies, couleurs, cohérence visuelle', 1, 1.5, 'design'),
+    // ── Phase 1 : Discovery & Research ──────────────────────────────────────
+    ligne('User research qualitatif', '3–5 interviews utilisateurs (guide d'entretien, verbatims, synthèse insights) + analyse des avis clients existants', 2, 3, 'cadrage'),
+    ligne('Analyse data & comportementale', 'Audit Google Analytics 4 (segments, funnels, pages de sortie), Hotjar (heatmaps, session recordings, polls), benchmark 3–5 concurrents directs', 1.5, 2, 'cadrage'),
+    ligne('Personas & Jobs-to-be-done', 'Création de 2–3 personas validés, cartographie des JTBD, matrice besoins/douleurs', 1, 1.5, 'design'),
+    // ── Phase 2 : Architecture & UX ─────────────────────────────────────────
+    ligne('Cartographie des parcours (Customer Journey Map)', 'Parcours actuels vs. parcours cibles, identification des points de friction, opportunités de conversion', 1, 1.5, 'design'),
+    ligne('Architecture de l'information', 'Card sorting (ouvert + fermé), tree testing si nécessaire, sitemap optimisé, taxonomie des contenus', 1.5, 2, 'design'),
+    ligne('Wireframes UX annotés', 'Wireframes basse fidélité desktop + mobile-first pour toutes les pages (8–12 templates), flux de navigation complets, annotations UX', 2.5, 3.5, 'design'),
+    // ── Phase 3 : Design System ──────────────────────────────────────────────
+    ligne('Design system complet (Figma)', 'Tokens de design (couleurs, typographie, espacements, ombres, radius — variables Figma), atomic design (atomes → molécules → organismes), documentation composants, variantes états (default/hover/focus/disabled/error)', 3, 4, 'design'),
+    // ── Phase 4 : UI & Prototypage ───────────────────────────────────────────
+    ligne('Maquettes UI haute fidélité', 'Toutes les pages (8–15 templates) en 3 breakpoints : desktop 1280px + tablette 768px + mobile 375px. Micro-interactions documentées, guidelines animations (prefers-reduced-motion)', 4, 6, 'design'),
+    ligne('Prototype interactif navigable', 'Prototype Figma haute fidélité, flux complets testables sans développement', 1, 1.5, 'design'),
+    // ── Phase 5 : Tests utilisateurs ────────────────────────────────────────
+    ligne('Tests d'utilisabilité (modérés)', '3–5 sessions de tests avec utilisateurs réels (guide de test, enregistrements, rapport de synthèse, recommandations priorisées)', 2, 3, 'recette'),
+    ligne('Itérations post-tests', 'Ajustements maquettes suite aux tests, validation des corrections avec 1 cycle de retours client', 1, 1.5, 'design'),
+    // ── Phase 6 : Handoff ────────────────────────────────────────────────────
+    ligne('Handoff design → développement', 'Figma Dev Mode, annotations techniques complètes, spécifications d'accessibilité (contrastes WCAG 2.2 AA, ordre de lecture, focus visible), export assets optimisés (SVG, WebP), session de passation avec les développeurs', 1, 1.5, 'design'),
   ]
+}
+
+/** Détermine le niveau de refonte UX/UI en fonction des scores */
+function getDesignLevel(scores: Record<string, number>): 'partial' | 'standard' | 'full' {
+  const uxScore = scores.ux_ui ?? 100
+  const marqueScore = scores.marque ?? 100
+  const minScore = Math.min(uxScore, marqueScore)
+  if (minScore < 40) return 'full'
+  if (minScore < 65) return 'standard'
+  return 'partial'
 }
 
 function lignesSeo(seoScore: number): DevisLigne[] {
   const heavy = seoScore < 50
-  return [
-    ligne('Audit SEO technique', 'Balises, structure, canonical, sitemap, robots.txt', 0.5, 1, 'optimisation'),
-    ligne('Optimisation on-page', `Titres, métas, maillage interne${heavy ? ', refonte des URLs' : ''}`, heavy ? 2 : 1, heavy ? 3 : 1.5, 'contenu'),
-    ...(heavy ? [ligne('Rédaction SEO (5 pages)', 'Pages stratégiques réécrites avec ciblage sémantique', 2, 3, 'contenu')] : []),
+  const lines = [
+    ligne('Audit SEO complet', 'Crawl Screaming Frog/Ahrefs : balises, canonical, sitemap.xml, robots.txt, données structurées (Schema.org), Core Web Vitals SEO, maillage interne, détection duplicate content', 1, 1.5, 'optimisation'),
+    ligne('Stratégie de mots-clés', 'Recherche sémantique (volume, intention, concurrence), clustering thématique, mapping pages/mots-clés, opportunités de longue traîne', heavy ? 1.5 : 1, heavy ? 2 : 1.5, 'optimisation'),
+    ligne('Optimisation on-page', `Titles (55–60 car.), meta descriptions (150–160 car.), Hn structurés, alt attributs images, maillage interne optimisé${heavy ? ', refonte complète des URLs + redirections 301' : ''}`, heavy ? 2 : 1, heavy ? 3 : 1.5, 'contenu'),
+    ligne('Données structurées (Schema.org)', 'Balisage JSON-LD : Organization, LocalBusiness, BreadcrumbList, FAQPage, Product/Service selon le secteur — validation Google Rich Results', 0.5, 1, 'optimisation'),
   ]
+  if (heavy) {
+    lines.push(ligne('Rédaction SEO (5–8 pages stratégiques)', 'Pages piliers réécrites avec ciblage sémantique (TF-IDF), cocon sémantique, structure E-E-A-T', 2.5, 4, 'contenu'))
+    lines.push(ligne('Stratégie netlinking', 'Audit des backlinks existants (disavow si toxiques), plan d'acquisition de liens (partenaires, presse, annuaires sectoriels)', 1, 1.5, 'optimisation'))
+  }
+  return lines
 }
 
 function lignesPerf(perfScore: number): DevisLigne[] {
-  return [
-    ligne('Optimisation performance', `Core Web Vitals, images WebP, lazy load, cache${perfScore < 50 ? ', migration hébergement' : ''}`, perfScore < 50 ? 2 : 1, perfScore < 50 ? 3 : 1.5, 'optimisation'),
+  const heavy = perfScore < 50
+  const lines = [
+    ligne('Audit performance (Core Web Vitals)', 'PageSpeed Insights + WebPageTest : LCP, CLS, INP, TTFB, FCP, TBT — analyse desktop + mobile, waterfall réseau, identification des ressources bloquantes', 0.5, 1, 'optimisation'),
+    ligne('Optimisation des ressources', `Images WebP/AVIF + srcset responsive, lazy loading natif, compression CSS/JS (minify + tree-shaking), fonts subsetting + font-display:swap${heavy ? ', audit et remplacement du prestataire d'hébergement' : ''}`, heavy ? 2 : 1, heavy ? 3 : 1.5, 'optimisation'),
   ]
+  if (heavy) {
+    lines.push(ligne('Stratégie de cache & CDN', 'Configuration cache navigateur (Cache-Control, ETag), mise en place CDN (Cloudflare/BunnyCDN), prefetch/preconnect DNS, HTTP/2 ou HTTP/3', 1, 1.5, 'optimisation'))
+    lines.push(ligne('Optimisation serveur & base de données', `Activation OPcache PHP, Redis object cache, optimisation des requêtes SQL, configuration gzip/brotli, TLS 1.3`, 1, 1.5, 'optimisation'))
+  }
+  return lines
 }
 
 function lignesAccessibilite(): DevisLigne[] {
@@ -120,9 +187,17 @@ function lignesAccessibilite(): DevisLigne[] {
 }
 
 function lignesLeadGen(score: number): DevisLigne[] {
-  return [
-    ligne('Parcours de conversion', `CTA, formulaires de contact, ${score < 50 ? 'landing page dédiée, ' : ''}pop-in de capture`, score < 50 ? 2 : 1, score < 50 ? 3 : 1.5, 'developpement'),
+  const heavy = score < 50
+  const lines = [
+    ligne('Audit conversion (CRO)', 'Analyse du tunnel de conversion actuel, identification des points de fuite, heatmaps des pages clés, benchmark CTR boutons/formulaires', 0.5, 1, 'optimisation'),
+    ligne('Optimisation des CTA & formulaires', `CTA contextuels (above the fold, fin d'article, sidebar), formulaires en multi-étapes si > 4 champs, intégration CRM/Brevo/Mailchimp, confirmation + relance automatique`, heavy ? 2 : 1, heavy ? 3 : 1.5, 'developpement'),
   ]
+  if (heavy) {
+    lines.push(ligne('Landing page dédiée conversion', 'Page sans navigation (squeeze page), A/B testing prévu, tracking événementiel GA4 (form_submit, cta_click, scroll_depth)', 1.5, 2, 'developpement'))
+    lines.push(ligne('Stratégie de réassurance', 'Avis clients (schema Review), logos partenaires/certifications, compteurs de réalisations, FAQ conversion, preuve sociale dynamique', 0.5, 1, 'developpement'))
+    lines.push(ligne('Suivi & analytics de conversion', 'Mise en place Google Tag Manager, événements GA4 personnalisés, tableau de bord conversion (taux, coût par lead), paramétrage Looker Studio', 1, 1.5, 'optimisation'))
+  }
+  return lines
 }
 
 function lignesMarque(): DevisLigne[] {
@@ -245,7 +320,7 @@ function buildTimeline(lignes: DevisLigne[]): DevisTimeline {
 
 // ─── Option WordPress ─────────────────────────────────────────────────────────
 
-function buildWordPressOption(axes: AxisName[], scores: Record<string, number>, needsFullDesign: boolean): DevisOption {
+function buildWordPressOption(axes: AxisName[], scores: Record<string, number>): DevisOption {
   const hasPerf   = axes.includes('performance')
   const hasSeo    = axes.includes('seo')
   const hasAccess = axes.includes('accessibilite')
@@ -254,7 +329,7 @@ function buildWordPressOption(axes: AxisName[], scores: Record<string, number>, 
 
   const lignes: DevisLigne[] = [
     ...lignesCadrage(),
-    ...lignesDesign(needsFullDesign),
+    ...lignesDesign(getDesignLevel(scores)),
     ligne('Intégration WordPress', 'Installation, thème premium (Astra/GeneratePress), Elementor Pro, ACF', 1, 1.5, 'developpement'),
     ligne('Développement pages', 'Intégration des maquettes, composants réutilisables, responsive', 3, 5, 'developpement'),
     ligne('Configuration CMS', 'Types de contenus personnalisés, champs ACF, menu, médias', 0.5, 1, 'developpement'),
@@ -286,7 +361,7 @@ function buildWordPressOption(axes: AxisName[], scores: Record<string, number>, 
 
 // ─── Option Fullstack ─────────────────────────────────────────────────────────
 
-function buildFullstackOption(axes: AxisName[], scores: Record<string, number>, needsFullDesign: boolean): DevisOption {
+function buildFullstackOption(axes: AxisName[], scores: Record<string, number>): DevisOption {
   const hasPerf   = axes.includes('performance')
   const hasSeo    = axes.includes('seo')
   const hasAccess = axes.includes('accessibilite')
@@ -296,7 +371,7 @@ function buildFullstackOption(axes: AxisName[], scores: Record<string, number>, 
   const lignes: DevisLigne[] = [
     ...lignesCadrage(),
     ligne('Architecture technique', 'Choix stack, modèle de données, API, stratégie déploiement (Vercel/Fly.io)', 1, 1.5, 'cadrage'),
-    ...lignesDesign(needsFullDesign),
+    ...lignesDesign(getDesignLevel(scores)),
     ligne('Setup projet Next.js', 'Init repo, CI/CD, ESLint, Tailwind, composants de base, tests', 1.5, 2, 'developpement'),
     ligne('CMS headless (Sanity/Payload)', 'Schémas de contenus, studio, déploiement, GROQ/API', 1.5, 2, 'developpement'),
     ligne('Développement pages & composants', 'Intégration maquettes, SSR/ISR, animations, responsive', 4, 7, 'developpement'),
@@ -337,10 +412,8 @@ export function buildDevisProjet(audit: AuditResult): DevisProjet {
   const scores: Record<string, number> = {}
   for (const ax of audit.axes as any[]) scores[ax.axis] = ax.score
 
-  const needsFullDesign = (scores.ux_ui ?? 100) < 65 || (scores.marque ?? 100) < 65
-
-  const wpOption        = buildWordPressOption(criticalAxes, scores, needsFullDesign)
-  const fullstackOption = buildFullstackOption(criticalAxes, scores, needsFullDesign)
+  const wpOption        = buildWordPressOption(criticalAxes, scores)
+  const fullstackOption = buildFullstackOption(criticalAxes, scores)
 
   return {
     options: [wpOption, fullstackOption],
