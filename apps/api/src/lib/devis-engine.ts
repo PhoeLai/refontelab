@@ -12,6 +12,8 @@ import type {
   DevisOption,
   DevisLigne,
   DevisPhase,
+  DevisTimeline,
+  TimelinePhase,
   AxisName,
 } from '@refontelab/types'
 
@@ -129,6 +131,102 @@ function lignesMarque(): DevisLigne[] {
   ]
 }
 
+
+// ─── Timeline / planning ─────────────────────────────────────────────────────
+
+const PHASE_META: Record<DevisPhase, { label: string; color: string; order: number }> = {
+  cadrage:       { label: 'Cadrage & Brief',       color: 'bg-blue-400',   order: 1 },
+  design:        { label: 'Design UI/UX',           color: 'bg-purple-400', order: 2 },
+  developpement: { label: 'Développement',           color: 'bg-indigo-500', order: 3 },
+  contenu:       { label: 'Contenu & SEO',           color: 'bg-yellow-400', order: 4 },
+  optimisation:  { label: 'Optimisation',            color: 'bg-orange-400', order: 5 },
+  recette:       { label: 'Recette & Validation',    color: 'bg-green-400',  order: 6 },
+  formation:     { label: 'Formation & Livraison',   color: 'bg-teal-400',   order: 7 },
+}
+
+// Séquence et chevauchements réalistes des phases
+const PHASE_SEQUENCE: { phase: DevisPhase; canOverlapWith?: DevisPhase }[] = [
+  { phase: 'cadrage' },
+  { phase: 'design' },
+  { phase: 'developpement' },
+  { phase: 'contenu',       canOverlapWith: 'developpement' },
+  { phase: 'optimisation',  canOverlapWith: 'developpement' },
+  { phase: 'recette' },
+  { phase: 'formation',     canOverlapWith: 'recette' },
+]
+
+function jrsToWeeks(jours: number): number {
+  return Math.max(1, Math.ceil(jours / 5))
+}
+
+function buildTimeline(lignes: DevisLigne[]): DevisTimeline {
+  // Agréger les jours par phase
+  const phaseJours: Partial<Record<DevisPhase, { min: number; max: number }>> = {}
+  for (const l of lignes) {
+    if (!phaseJours[l.phase]) phaseJours[l.phase] = { min: 0, max: 0 }
+    phaseJours[l.phase]!.min += l.joursMin
+    phaseJours[l.phase]!.max += l.joursMax
+  }
+
+  const phases: TimelinePhase[] = []
+  const phaseEndWeek: Partial<Record<DevisPhase, number>> = {}
+  let cursor = 1
+
+  for (const seq of PHASE_SEQUENCE) {
+    const jours = phaseJours[seq.phase]
+    if (!jours) continue
+
+    const durationWeeks = jrsToWeeks((jours.min + jours.max) / 2)
+
+    let startWeek: number
+    if (seq.canOverlapWith && phaseEndWeek[seq.canOverlapWith]) {
+      // Commence 1 semaine avant la fin de la phase parente
+      startWeek = Math.max(cursor, phaseEndWeek[seq.canOverlapWith]! - 1)
+    } else {
+      startWeek = cursor
+    }
+
+    const endWeek = startWeek + durationWeeks - 1
+
+    const milestones: string[] = []
+    if (seq.phase === 'cadrage')       milestones.push('Validation du brief')
+    if (seq.phase === 'design')        milestones.push('Validation maquettes')
+    if (seq.phase === 'developpement') milestones.push('Recette interne')
+    if (seq.phase === 'recette')       milestones.push('Livraison client')
+
+    phases.push({
+      phase: seq.phase,
+      label: PHASE_META[seq.phase].label,
+      startWeek,
+      endWeek,
+      joursMin: jours.min,
+      joursMax: jours.max,
+      color: PHASE_META[seq.phase].color,
+      milestones,
+    })
+
+    phaseEndWeek[seq.phase] = endWeek
+
+    // Le curseur avance seulement si cette phase n'est pas en overlap
+    if (!seq.canOverlapWith) cursor = endWeek + 1
+  }
+
+  const totalWeeks = Math.max(...phases.map(p => p.endWeek))
+
+  // Jalons globaux
+  const milestones: { week: number; label: string }[] = [
+    { week: 1, label: 'Kick-off' },
+  ]
+  const designPhase   = phases.find(p => p.phase === 'design')
+  const devPhase      = phases.find(p => p.phase === 'developpement')
+  const recettePhase  = phases.find(p => p.phase === 'recette')
+  if (designPhase)  milestones.push({ week: designPhase.endWeek,  label: 'Maquettes validées' })
+  if (devPhase)     milestones.push({ week: devPhase.endWeek,     label: 'Développement terminé' })
+  if (recettePhase) milestones.push({ week: recettePhase.endWeek, label: '🚀 Mise en ligne' })
+
+  return { phases, totalWeeks, milestones }
+}
+
 // ─── Option WordPress ─────────────────────────────────────────────────────────
 
 function buildWordPressOption(axes: AxisName[], scores: Record<string, number>, needsFullDesign: boolean): DevisOption {
@@ -166,6 +264,7 @@ function buildWordPressOption(axes: AxisName[], scores: Record<string, number>, 
     lignes,
     ...totaux,
     delaiSemaines: totaux.totalJoursMax <= 15 ? '6–8 semaines' : totaux.totalJoursMax <= 25 ? '8–12 semaines' : '12–16 semaines',
+    timeline: buildTimeline(lignes),
   }
 }
 
@@ -207,6 +306,7 @@ function buildFullstackOption(axes: AxisName[], scores: Record<string, number>, 
     lignes,
     ...totaux,
     delaiSemaines: totaux.totalJoursMax <= 20 ? '8–12 semaines' : '12–18 semaines',
+    timeline: buildTimeline(lignes),
   }
 }
 

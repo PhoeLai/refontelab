@@ -2,7 +2,7 @@
 import { useEffect, useState, useRef } from 'react'
 import { useParams } from 'next/navigation'
 import { api } from '@/lib/api'
-import type { Proposal, DevisOption, DevisLigne, DevisPhase } from '@refontelab/types'
+import type { Proposal, DevisOption, DevisLigne, DevisPhase, DevisTimeline } from '@refontelab/types'
 
 const PLAN_COLORS = {
   essentiel: 'bg-slate-50 border-slate-200',
@@ -35,6 +35,88 @@ const PHASE_COLORS: Record<DevisPhase, string> = {
   formation: 'bg-teal-50 text-teal-700',
 }
 
+
+function GanttChart({ timeline }: { timeline: DevisTimeline }) {
+  const { phases, totalWeeks, milestones } = timeline
+  const weeks = Array.from({ length: totalWeeks }, (_, i) => i + 1)
+
+  return (
+    <div className="mt-4 overflow-x-auto">
+      <div className="min-w-[600px]">
+        {/* En-tête semaines */}
+        <div className="flex mb-1" style={{ paddingLeft: '140px' }}>
+          {weeks.map(w => (
+            <div
+              key={w}
+              className="flex-1 text-center text-xs text-slate-400 font-medium"
+            >
+              S{w}
+            </div>
+          ))}
+        </div>
+
+        {/* Lignes de phases */}
+        <div className="space-y-1.5">
+          {phases.map(phase => (
+            <div key={phase.phase} className="flex items-center gap-0">
+              {/* Label */}
+              <div className="w-[140px] shrink-0 text-xs text-slate-600 font-medium pr-2 text-right">
+                {phase.label}
+              </div>
+              {/* Grille */}
+              <div className="flex flex-1 gap-px">
+                {weeks.map(w => {
+                  const active = w >= phase.startWeek && w <= phase.endWeek
+                  const isStart = w === phase.startWeek
+                  const isEnd = w === phase.endWeek
+                  return (
+                    <div
+                      key={w}
+                      className={`flex-1 h-6 ${active
+                        ? `${phase.color} opacity-85 ${isStart ? 'rounded-l-md' : ''} ${isEnd ? 'rounded-r-md' : ''}`
+                        : 'bg-slate-100'
+                      }`}
+                    />
+                  )
+                })}
+              </div>
+              {/* Jours */}
+              <div className="w-16 shrink-0 text-xs text-slate-400 pl-2">
+                {phase.joursMin === phase.joursMax ? `${phase.joursMin}j` : `${phase.joursMin}–${phase.joursMax}j`}
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Jalons */}
+        {milestones.length > 0 && (
+          <div className="flex mt-3 border-t border-slate-100 pt-2" style={{ paddingLeft: '140px' }}>
+            {weeks.map(w => {
+              const m = milestones.find(ml => ml.week === w)
+              return (
+                <div key={w} className="flex-1 flex flex-col items-center">
+                  {m ? (
+                    <>
+                      <div className="w-2 h-2 rounded-full bg-slate-700 mb-1" />
+                      <span className="text-[9px] text-slate-500 text-center leading-tight w-12 -ml-5">
+                        {m.label}
+                      </span>
+                    </>
+                  ) : null}
+                </div>
+              )
+            })}
+          </div>
+        )}
+
+        <p className="text-xs text-slate-400 mt-2 pl-[140px]">
+          Planning indicatif — {totalWeeks} semaines au total
+        </p>
+      </div>
+    </div>
+  )
+}
+
 function DevisOptionBlock({ option }: { option: DevisOption }) {
   const phases = [...new Set(option.lignes.map(l => l.phase))]
   return (
@@ -61,6 +143,12 @@ function DevisOptionBlock({ option }: { option: DevisOption }) {
             <div className="text-xs opacity-60 mt-0.5">{option.delaiSemaines}</div>
           </div>
         </div>
+      </div>
+
+      {/* Planning Gantt */}
+      <div className="px-5 pb-4 bg-white">
+        <div className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1 mt-3">Planning prévisionnel</div>
+        <GanttChart timeline={option.timeline} />
       </div>
 
       {/* Tableau des lignes */}

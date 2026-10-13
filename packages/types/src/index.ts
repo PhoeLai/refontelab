@@ -256,6 +256,24 @@ export type DevisPhase =
   | 'recette'
   | 'formation'
 
+
+export interface TimelinePhase {
+  phase: DevisPhase
+  label: string
+  startWeek: number        // semaine de début (1-based)
+  endWeek: number          // semaine de fin incluse
+  joursMin: number
+  joursMax: number
+  color: string            // classe CSS Tailwind bg-*
+  milestones?: string[]    // ex: ["Validation maquettes", "Go dev"]
+}
+
+export interface DevisTimeline {
+  phases: TimelinePhase[]
+  totalWeeks: number
+  milestones: { week: number; label: string }[]
+}
+
 export interface DevisOption {
   techStack: TechStack
   label: string            // ex: "WordPress + Elementor Pro"
@@ -267,6 +285,7 @@ export interface DevisOption {
   totalPrixMin: number
   totalPrixMax: number
   delaiSemaines: string    // ex: "8–12 semaines"
+  timeline: DevisTimeline
 }
 
 export interface DevisProjet {
