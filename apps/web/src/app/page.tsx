@@ -20,7 +20,7 @@ export default function HomePage() {
     } catch (err: any) {
       if (!err.response) {
         // Network error — API server is down
-        setError('Impossible de joindre le serveur d'analyse. Vérifiez que l'API est démarrée (port 4000).')
+        setError("Impossible de joindre le serveur d'analyse. Vérifiez que l'API est démarrée (port 4000).")
       } else if (err.response?.status === 503) {
         setError(err.response.data?.error || 'Service temporairement indisponible (Redis ou queue).')
       } else if (err.response?.status === 400) {
