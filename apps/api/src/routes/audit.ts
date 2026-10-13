@@ -66,7 +66,7 @@ auditRouter.post('/', async (req, res) => {
     if ((err as NodeJS.ErrnoException).message?.includes('ECONNREFUSED')) {
       return res.status(503).json({ error: 'Service indisponible — Redis ou la queue ne répondent pas. Vérifiez que redis-server est démarré.' })
     }
-    return res.status(500).json({ error: 'Erreur interne lors de la création de l'audit.', detail: (err as Error).message })
+    return res.status(500).json({ error: "Erreur interne lors de la creation de l'audit.", detail: (err as Error).message })
   }
 })
 
