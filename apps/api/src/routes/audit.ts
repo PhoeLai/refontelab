@@ -23,42 +23,51 @@ auditRouter.post('/', async (req, res) => {
   }
 
   const { url, mode, rgeEnabled, prospectName } = parsed.data
-  const auditId = uuidv4()
-  const domain = new URL(url).hostname.replace(/^www\./, '')
 
-  const initialProgress: AuditProgress = {
-    auditId,
-    globalPct: 0,
-    jobs: [],
-    estimatedRemainingMs: 120_000,
+  try {
+    const auditId = uuidv4()
+    const domain = new URL(url).hostname.replace(/^www\./, '')
+
+    const initialProgress: AuditProgress = {
+      auditId,
+      globalPct: 0,
+      jobs: [],
+      estimatedRemainingMs: 120_000,
+    }
+
+    const audit: AuditResult = {
+      id: auditId,
+      url,
+      domain,
+      prospectName: prospectName || domain,
+      status: 'pending',
+      mode,
+      rgeEnabled,
+      createdAt: new Date().toISOString(),
+      globalScore: 0,
+      scoreLevel: 'critique',
+      axes: [],
+      progress: initialProgress,
+    }
+
+    await saveAudit(audit)
+
+    // Enqueue orchestrator job — crawler picks it up and chains the rest
+    await auditQueue.add('orchestrate', {
+      auditId,
+      url,
+      jobType: 'ORCHESTRATE',
+      rgeEnabled,
+    })
+
+    return res.status(201).json({ auditId, status: 'pending' })
+  } catch (err) {
+    console.error('[POST /audits] Error creating audit:', err)
+    if ((err as NodeJS.ErrnoException).message?.includes('ECONNREFUSED')) {
+      return res.status(503).json({ error: 'Service indisponible — Redis ou la queue ne répondent pas. Vérifiez que redis-server est démarré.' })
+    }
+    return res.status(500).json({ error: 'Erreur interne lors de la création de l'audit.', detail: (err as Error).message })
   }
-
-  const audit: AuditResult = {
-    id: auditId,
-    url,
-    domain,
-    prospectName: prospectName || domain,
-    status: 'pending',
-    mode,
-    rgeEnabled,
-    createdAt: new Date().toISOString(),
-    globalScore: 0,
-    scoreLevel: 'critique',
-    axes: [],
-    progress: initialProgress,
-  }
-
-  await saveAudit(audit)
-
-  // Enqueue orchestrator job — crawler picks it up and chains the rest
-  await auditQueue.add('orchestrate', {
-    auditId,
-    url,
-    jobType: 'ORCHESTRATE',
-    rgeEnabled,
-  })
-
-  return res.status(201).json({ auditId, status: 'pending' })
 })
 
 // GET /api/audits — list all audits

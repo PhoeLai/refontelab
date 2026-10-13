@@ -18,7 +18,17 @@ export default function HomePage() {
       const res = await api.post('/audits', { url, prospectName: prospectName || undefined })
       router.push(`/audit/${res.data.auditId}`)
     } catch (err: any) {
-      setError(err?.response?.data?.error?.fieldErrors?.url?.[0] || 'URL invalide ou inaccessible')
+      if (!err.response) {
+        // Network error — API server is down
+        setError('Impossible de joindre le serveur d'analyse. Vérifiez que l'API est démarrée (port 4000).')
+      } else if (err.response?.status === 503) {
+        setError(err.response.data?.error || 'Service temporairement indisponible (Redis ou queue).')
+      } else if (err.response?.status === 400) {
+        const fieldErr = err.response.data?.error?.fieldErrors?.url?.[0]
+        setError(fieldErr || 'URL invalide — utilisez le format https://exemple.fr')
+      } else {
+        setError(err.response?.data?.error || 'Erreur inattendue. Consultez les logs du serveur.')
+      }
     } finally {
       setLoading(false)
     }
