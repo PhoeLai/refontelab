@@ -6,6 +6,7 @@ import { Server as SocketIO } from 'socket.io'
 import { auditRouter } from './routes/audit'
 import { proposalRouter } from './routes/proposal'
 import { setupAuditProgressBroadcast } from './lib/progress-broadcast'
+import { startAuditWorker } from './workers/audit-worker'
 
 const app = express()
 const httpServer = createServer(app)
@@ -40,4 +41,5 @@ app.use((err: Error, _req: express.Request, res: express.Response, _next: expres
 const PORT = Number(process.env.PORT) || 4000
 httpServer.listen(PORT, () => {
   console.log(`[api] listening on http://localhost:${PORT}`)
+  startAuditWorker()
 })
