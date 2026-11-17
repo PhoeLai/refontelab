@@ -1,4 +1,39 @@
-# Propulse — Audit de site web automatisé
+# Propulse — Audit de site web automatisé pour l'avant-vente
+
+> Coller l'URL d'un prospect, obtenir en quelques minutes un diagnostic chiffré de son site et une proposition de refonte prête à présenter.
+
+![Rapport d'audit](docs/screenshots/rapport.png)
+
+## Le problème
+
+Un ingénieur d'affaires qui vend des refontes de sites passe des heures à analyser le site d'un prospect avant un rendez-vous : performance, SEO, accessibilité, conversion… puis autant de temps à rédiger sa proposition. Résultat : peu de prospects préparés, et des argumentaires trop techniques pour un décideur.
+
+## La solution
+
+Propulse automatise cette préparation :
+
+1. **Analyser** — saisie d'une URL, audit lancé en un clic, progression suivie en temps réel.
+2. **Comprendre** — un score global sur 100 et six sous-scores (Performance, SEO, Accessibilité, UX/UI, Lead generation, Marque), avec une vue « commerciale » : les 3 problèmes les plus critiques, formulés en langage décideur, avec leur impact estimé.
+3. **Pitcher** — une proposition commerciale générée à partir de l'audit (axes prioritaires, ROI estimé, plan de refonte, prochaine étape), modifiable, exportable en PDF et partageable par lien.
+
+| Score et axes | Proposition commerciale |
+|---|---|
+| ![Score](docs/screenshots/score.png) | ![Proposition](docs/screenshots/proposition.png) |
+
+## Démarche produit
+
+Le projet a été mené comme un produit, du besoin au MVP :
+
+- **Cadrage** : PRD (besoin, utilisateur cible, périmètre MVP, hors scope) et document technique (TRD).
+- **Backlog** : 18 user stories réparties en 3 epics (Analyser, Comprendre, Pitcher), chacune avec ses critères d'acceptation, priorisées en MoSCoW et estimées en points.
+- **Livraison incrémentale** : sprint 1 = MVP de bout en bout (URL → audit → score → rapport → proposition → PDF, 44 points), sprint 2 = complétion, sprint 3 = confort.
+- **Test sur le terrain** : audits lancés sur de vrais sites de prospects pour ajuster les scores et la restitution.
+
+## Construit avec l'IA
+
+Conçu et piloté par Félicien Lainé (Product Builder No-Code & IA), et développé en vibecoding avec **Claude Code** : cadrage, user stories, architecture et code ont été produits en itérations courtes avec l'agent, puis testés et ajustés à chaque étape.
+
+## Documentation technique
 
 Propulse analyse automatiquement n'importe quel site web et génère un rapport commercial clé-en-main : score global, diagnostics par axe (SEO, performance, accessibilité, UX/UI, lead gen, marque) et proposition commerciale avec devis estimatif.
 

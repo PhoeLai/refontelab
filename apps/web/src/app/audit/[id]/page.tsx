@@ -38,27 +38,53 @@ export default function AuditPage() {
   useEffect(() => {
     // Reset stale state from previous audit
     reset()
-    // Load initial state
-    api.get<AuditResult>(`/audits/${id}`).then(res => {
-      setAudit(res.data)
-      setProgress(res.data.progress)
-      setLoading(false)
-    }).catch(() => setLoading(false))
 
-    // Subscribe to real-time progress
+    let pollInterval: ReturnType<typeof setInterval> | null = null
+    let completed = false
+
+    const loadAudit = async () => {
+      try {
+        const res = await api.get<AuditResult>(`/audits/${id}`)
+        setAudit(res.data)
+        setProgress(res.data.progress)
+        setLoading(false)
+        if (res.data.status === 'completed' || res.data.status === 'failed') {
+          completed = true
+          if (pollInterval) clearInterval(pollInterval)
+        }
+        return res.data
+      } catch {
+        setLoading(false)
+        return null
+      }
+    }
+
+    // Load initial state
+    loadAudit()
+
+    // Subscribe to real-time progress via Socket.IO
     const socket = getSocket()
     socket.emit('subscribe:audit', id)
     socket.on('progress', (p: AuditProgress) => {
       setProgress(p)
-      // Reload full audit on completion
       if (p.globalPct === 100) {
-        api.get<AuditResult>(`/audits/${id}`).then(res => setAudit(res.data))
+        api.get<AuditResult>(`/audits/${id}`).then(res => {
+          setAudit(res.data)
+          completed = true
+          if (pollInterval) clearInterval(pollInterval)
+        })
       }
     })
+
+    // Fallback polling every 2s (catches missed socket events)
+    pollInterval = setInterval(() => {
+      if (!completed) loadAudit()
+    }, 2000)
 
     return () => {
       socket.emit('unsubscribe:audit', id)
       socket.off('progress')
+      if (pollInterval) clearInterval(pollInterval)
     }
   }, [id])
 

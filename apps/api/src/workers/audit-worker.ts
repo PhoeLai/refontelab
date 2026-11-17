@@ -66,29 +66,40 @@ async function processAudit(job: Job<AuditJobData>): Promise<void> {
   let crawl: CrawlResult
   let lighthouse: LighthouseResult
 
+  // Helper: reload audit from Redis to avoid stale local state
+  async function reload(): Promise<typeof audit> {
+    const fresh = await getAudit(auditId)
+    if (!fresh) throw new Error(`Audit ${auditId} disappeared from store`)
+    return fresh
+  }
+
   // ── Step 1: CRAWL ─────────────────────────────────────────────────────────
   try {
     await markJobRunning(auditId, 'CRAWL', 'Analyse des pages…')
     crawl = await runCrawl(auditId, url)
-    audit.crawlResult = crawl
-    await saveAudit(audit)
+    // Reload then patch so we don't clobber progress
+    const a1 = await reload()
+    a1.crawlResult = crawl
+    await saveAudit(a1)
     await markJobDone(auditId, 'CRAWL')
   } catch (err) {
     await markJobError(auditId, 'CRAWL', err)
-    throw err  // fail the job so BullMQ retries
+    throw err
   }
 
   // ── Step 2: LIGHTHOUSE ───────────────────────────────────────────────────
   try {
     await markJobRunning(auditId, 'LIGHTHOUSE', 'Mesure des Core Web Vitals…')
     lighthouse = await runLighthouse(url)
-    audit.lighthouseResult = lighthouse
-    await saveAudit(audit)
+    const a2 = await reload()
+    a2.lighthouseResult = lighthouse
+    await saveAudit(a2)
     await markJobDone(auditId, 'LIGHTHOUSE')
   } catch (err) {
     await markJobError(auditId, 'LIGHTHOUSE', err)
-    // Non-fatal: continue with fallback; lighthouse already returns fallback values
-    lighthouse = audit.lighthouseResult!
+    // Non-fatal: use fallback
+    const fallbackAudit = await reload()
+    lighthouse = fallbackAudit.lighthouseResult ?? ({} as LighthouseResult)
   }
 
   // ── Step 3–7: Parallel axis analysis ─────────────────────────────────────
@@ -114,23 +125,31 @@ async function processAudit(job: Job<AuditJobData>): Promise<void> {
     })
   )
 
-  // Add Lighthouse-derived performance axis
+  // Save axes: reload first to preserve accumulated progress
   const performanceAxis = buildPerformanceAxis(lighthouse)
-  audit.axes = [
+  const a3 = await reload()
+  a3.axes = [
     performanceAxis,
     ...axisResults.filter(Boolean) as NonNullable<typeof axisResults[number]>[],
   ]
-  await saveAudit(audit)
+  await saveAudit(a3)
 
   // ── Step 8: SCORE ─────────────────────────────────────────────────────────
   await markJobRunning(auditId, 'SCORE', 'Calcul du score global…')
   try {
-    finalizeAuditScore(audit)
-    await saveAudit(audit)
-    await markJobDone(auditId, 'SCORE')
-    // Final broadcast with completed status
+    const a4 = await reload()
+    finalizeAuditScore(a4)
+    // Also set all jobs to done so progress is consistent
+    const ORDERED_JOBS = ['CRAWL','LIGHTHOUSE','SEO','ACCESSIBILITE','UX_UI','LEAD_GEN','MARQUE','SCORE'] as const
+    for (const jt of ORDERED_JOBS) {
+      const existing = a4.progress.jobs.find(j => j.jobType === jt)
+      if (existing) existing.status = 'done'
+      else a4.progress.jobs.push({ jobType: jt, status: 'done' })
+    }
+    a4.progress.globalPct = 100
+    await saveAudit(a4)
     await broadcastProgress(auditId)
-    console.log(`[worker] Audit ${auditId} completed — score: ${audit.globalScore}`)
+    console.log(`[worker] Audit ${auditId} completed — score: ${a4.globalScore}`)
   } catch (err) {
     await markJobError(auditId, 'SCORE', err)
     throw err

@@ -55,7 +55,7 @@ async function fetchPsi(url: string, strategy: 'mobile' | 'desktop'): Promise<Ps
   if (PSI_API_KEY) params.set('key', PSI_API_KEY)
 
   const res = await fetch(`${PSI_BASE}?${params}`, {
-    signal: AbortSignal.timeout(30_000),
+    signal: AbortSignal.timeout(10_000),
   })
   if (!res.ok) throw new Error(`PSI returned ${res.status}`)
   return res.json() as Promise<PsiResponse>
